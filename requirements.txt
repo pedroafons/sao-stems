@@ -5,3 +5,6 @@ demucs==4.0.1
 torch==2.5.1
 torchaudio==2.5.1
 soundfile
+numpy<2.3
+librosa>=0.10.2
+# opcional (Linux/Mac, mais preciso no tom): pip install essentia

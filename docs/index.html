@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAÔ STEMS</title>
-<meta name="claude:search" content="SAÔ STEMS é um separador de stems: cole um link de vídeo ou música do YouTube e ele isola voz, bateria, baixo, guitarra, piano e instrumental. Cada stem pode ser ouvida num mixer simples e baixada em WAV ou MP3. Visual retrô de arquivo NFO, com logo em pixel art e texto monoespaçado preto no branco.">
+<meta name="claude:search" content="SAÔ STEMS é um separador de stems: cole um link do YouTube, veja a forma de onda com tom e BPM identificados, escolha o trecho exato e isole voz, bateria, baixo, guitarra, piano ou outros. Cada stem toca num mixer simples e baixa em WAV ou MP3. Visual retrô de arquivo NFO, logo em pixel art e texto monoespaçado preto no branco.">
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,6 +24,14 @@ button{cursor:pointer}
 :focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
 .dim{color:var(--dim)}
 .hide{display:none!important}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.btn{background:transparent;border:1px solid var(--line);min-height:44px;min-width:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+.btn[aria-pressed=true],.btn.on{background:var(--ink);color:var(--bg)}
+.go{background:var(--ink);color:var(--bg);border:1px solid var(--line);padding:12px 16px;min-height:48px;width:100%;font-weight:700;letter-spacing:.08em}
+.go:disabled{opacity:.45;cursor:default}
+.field{display:flex;border:1px solid var(--line)}
+.field span{padding:12px 0 12px 10px;flex:none}
+.field input{flex:1;border:0;background:transparent;padding:12px 10px 12px 6px;font-size:16px;outline:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -45,25 +53,6 @@ button{cursor:pointer}
 .box .top{padding:14px 16px 16px;text-align:center;border-bottom:1px solid var(--line)}
 .box .top p{margin:0}
 .box form{margin-top:14px;display:grid;gap:10px;text-align:left}
-.field{display:flex;border:1px solid var(--line)}
-.field span{padding:12px 0 12px 10px;flex:none}
-.field input{flex:1;border:0;background:transparent;padding:12px 10px 12px 6px;font-size:16px;outline:none}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.seg{display:inline-flex;border:1px solid var(--line)}
-.seg button{background:transparent;border:0;padding:9px 12px;min-height:44px;min-width:44px}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.pick{display:grid;gap:8px}
-.lnk{background:transparent;border:0;padding:0 6px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
-.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.chips button{background:transparent;border:1px solid var(--line);min-height:48px;padding:6px 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chips button::before{content:"[ ] "}
-.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.chips button[aria-pressed=true]::before{content:"[x] "}
-#modeTxt{margin:0;font-size:14px}
-@media(max-width:520px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.go{background:var(--ink);color:var(--bg);border:1px solid var(--line);padding:12px 16px;min-height:48px;width:100%;font-weight:700;letter-spacing:.08em}
-.go:disabled{opacity:.45;cursor:default}
 .box .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .box .cols div{padding:10px 16px;white-space:pre-wrap}
 .box .cols div+div{border-left:1px solid var(--line)}
@@ -77,24 +66,15 @@ button{cursor:pointer}
     <p>(C) quem fez a música</p>
     <form id="f" novalidate>
       <label class="field"><span>&gt;</span><input id="url" type="url" inputmode="url" autocomplete="off" placeholder="cole o link do YouTube" aria-label="Link do YouTube"></label>
-      <div class="pick">
-        <div class="row"><span>Isolar:</span>
-          <button type="button" class="lnk" data-p="karaoke">karaokê</button>
-          <button type="button" class="lnk" data-p="all">todas</button>
-          <button type="button" class="lnk" data-p="none">limpar</button>
-        </div>
-        <div class="chips" id="chips" role="group" aria-label="Stems para separar"></div>
-        <p class="dim" id="modeTxt"></p>
-      </div>
       <p class="err hide" id="err" role="alert"></p>
-      <button class="go" id="go" type="submit">[ SEPARAR STEMS ]</button>
+      <button class="go" id="load" type="submit">[ CARREGAR ]</button>
     </form>
   </div>
   <div class="cols">
     <div id="c1">Faixa  : —
 Duração: —</div>
-    <div id="c2">Motor  : Demucs v4
-Status : aguardando</div>
+    <div id="c2">Tom    : —
+BPM    : —</div>
   </div>
 </section>
 
@@ -105,14 +85,77 @@ Status : aguardando</div>
 .log li:last-child{color:var(--ink)}
 </style>
 <section id="prog" class="hide" aria-live="polite">
-  <h2 style="--w:10em">Processando</h2>
+  <h2 id="progT" style="--w:10em">Processando</h2>
   <div class="bar" id="bar"></div>
   <ul class="log" id="log"></ul>
 </section>
 
 <style>
+.an{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);margin-bottom:14px}
+.an div{padding:10px 14px}
+.an div+div{border-left:1px solid var(--line)}
+.an b{display:block;font-size:30px;line-height:1.1}
+.an small{display:block;font-size:13px;color:var(--dim)}
+.wave{position:relative;border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none}
+.wave canvas{display:block;width:100%;height:140px}
+.ruler{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin:4px 0 10px}
+.times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.times label{display:grid;gap:2px;font-size:14px}
+.times input{border:1px solid var(--line);background:transparent;padding:10px 8px;font-size:16px;width:100%}
+.times output{border:1px dashed var(--line);padding:10px 8px;min-height:46px}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.chips button{background:transparent;border:1px solid var(--line);min-height:48px;padding:6px 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips button::before{content:"[ ] "}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips button[aria-pressed=true]::before{content:"[x] "}
+.lnk{background:transparent;border:0;padding:0 6px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.chk{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:currentColor}
+#modeTxt{margin:8px 0 14px;font-size:14px}
+@media(max-width:520px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.an b{font-size:24px}}
+</style>
+<section id="sel" class="hide">
+  <h2 style="--w:8.5em">Escolha o trecho</h2>
+  <div class="an">
+    <div>Tom<b id="aKey">—</b><small id="aKey2"></small></div>
+    <div>BPM<b id="aBpm">—</b><small id="aBpm2"></small></div>
+  </div>
+  <div class="wave" id="wave"><canvas id="cv" aria-label="Forma de onda: arraste para escolher o trecho, toque para ouvir a partir dali"></canvas></div>
+  <div class="ruler"><span id="r0">0:00</span><span id="r1"></span><span id="r2">0:00</span></div>
+  <div class="row">
+    <button class="btn" id="pPlay" aria-label="Ouvir o trecho">▶ ouvir trecho</button>
+    <button class="btn" id="pLoop" aria-pressed="true">⟲ repetir</button>
+    <span id="pTime" class="dim">0:00.00</span>
+  </div>
+  <div class="times">
+    <label>Início<input id="tStart" inputmode="decimal" autocomplete="off" value="0:00.00"></label>
+    <label>Fim<input id="tEnd" inputmode="decimal" autocomplete="off" value="0:00.00"></label>
+    <label>Duração<output id="tLen">0:00.00</output></label>
+  </div>
+  <div class="row">
+    <button class="btn" id="mStart">⇤ marcar início aqui</button>
+    <button class="btn" id="mEnd">marcar fim aqui ⇥</button>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <button class="lnk" id="zoom">zoom no trecho</button>
+    <button class="lnk" id="whole">música toda</button>
+    <label class="chk"><input type="checkbox" id="snap"> ajustar à batida</label>
+  </div>
+  <p class="dim" style="font-size:14px;margin-top:6px">Arraste na onda para marcar o trecho, ou puxe as bordas. Toque para ouvir dali. Os tempos aceitam centésimos (1:23.45).</p>
+
+  <h2 style="--w:7em">Isolar</h2>
+  <div class="row">
+    <button type="button" class="lnk" data-p="karaoke">karaokê</button>
+    <button type="button" class="lnk" data-p="all">todas</button>
+    <button type="button" class="lnk" data-p="none">limpar</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Stems para separar"></div>
+  <p class="dim" id="modeTxt"></p>
+  <button class="go" id="go" type="button">[ SEPARAR TRECHO ]</button>
+</section>
+
+<style>
 .tp{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.tp button,.st button,.st a,.dl a{background:transparent;border:1px solid var(--line);min-height:44px;min-width:44px;padding:0 10px;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
 .tp input{flex:1;accent-color:currentColor;height:44px}
 .tp .t{font-size:14px;flex:none}
 .st{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
@@ -120,15 +163,19 @@ Status : aguardando</div>
 .st .nm{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .st .lv{display:block;font-size:12px;color:var(--dim);letter-spacing:-.5px;overflow:hidden;white-space:nowrap}
 .st .ac{display:flex;gap:6px}
-.st button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .st li.off .nm{text-decoration:line-through;color:var(--dim)}
 .dl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
 .dl a.all{background:var(--ink);color:var(--bg);font-weight:700;padding:0 16px}
+.seg{display:inline-flex;border:1px solid var(--line)}
+.seg button{background:transparent;border:0;padding:9px 12px;min-height:44px;min-width:44px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </style>
 <section id="res" class="hide">
   <h2 style="--w:5.5em">Stems</h2>
+  <p id="resInfo"></p>
   <div class="tp">
-    <button id="play" aria-label="Tocar">▶</button>
+    <button class="btn" id="play" aria-label="Tocar">▶</button>
     <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posição">
     <span class="t" id="time">0:00 / 0:00</span>
   </div>
@@ -139,7 +186,7 @@ Status : aguardando</div>
       <button type="button" data-v="wav" aria-pressed="true">WAV</button>
       <button type="button" data-v="mp3" aria-pressed="false">MP3</button>
     </div>
-    <a class="all" id="zip" href="#">baixar tudo (.zip)</a>
+    <a class="btn all" id="zip" href="#">baixar tudo (.zip)</a>
   </div>
   <p class="dim" style="margin-top:10px;font-size:14px">M = mudo · S = solo · ↓ = baixar a stem no formato escolhido</p>
 </section>
@@ -147,14 +194,14 @@ Status : aguardando</div>
 <section>
   <h2 style="--w:7.5em">Como usar</h2>
   <ol style="margin:0;padding-left:2.2em">
-    <li>Cole o link do vídeo ou da música</li>
-    <li>Marque as stems que quer isolar</li>
-    <li>Espere a separação</li>
-    <li>Ouça, mute, solo</li>
-    <li>Baixe em WAV ou MP3</li>
+    <li>Cole o link e toque em carregar</li>
+    <li>Veja o tom e o BPM da música</li>
+    <li>Marque o trecho exato na onda</li>
+    <li>Escolha as stems e separe</li>
+    <li>Ouça e baixe em WAV ou MP3</li>
   </ol>
-  <p style="margin-top:14px">O que você não marcar vira uma faixa só, com o resto da música. Ex.: marcar só Voz dá Voz + Instrumental (karaokê).</p>
-  <p>Músicas de até 10 minutos. A separação leva alguns minutos, dependendo do servidor.</p>
+  <p style="margin-top:14px">O que você não marcar vira uma faixa só, com o resto. Marcar só Voz dá Voz + Instrumental (karaokê).</p>
+  <p>Depois de separar, o tom e o BPM são medidos de novo só no trecho: o BPM na bateria isolada e o tom nos instrumentos, sem a voz. Fica mais preciso.</p>
 </section>
 
 <style>
@@ -165,7 +212,6 @@ Status : aguardando</div>
 .srv summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:.5em;list-style:none}
 .srv summary::before{content:"[+]"}.srv[open] summary::before{content:"[-]"}
 .srv form{display:grid;gap:8px}
-.seg1{background:transparent;border:1px solid var(--line);min-height:44px;padding:0 12px}
 </style>
 <footer class="foot">
 <pre>                 _
@@ -178,7 +224,7 @@ SAÔ STEMS     .:|_|:.     desde 2026
     <summary>servidor: <span id="srvTxt">—</span></summary>
     <form id="srvF" novalidate>
       <label class="field"><span>&gt;</span><input id="srvUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://xxxx.trycloudflare.com" aria-label="Endereço do servidor"></label>
-      <div class="row"><button class="seg1" type="submit">[ conectar ]</button><button class="seg1" type="button" id="srvClr">[ usar este site ]</button></div>
+      <div class="row"><button class="btn" type="submit">[ conectar ]</button><button class="btn" type="button" id="srvClr">[ usar este site ]</button></div>
     </form>
   </details>
 </footer>
@@ -187,16 +233,25 @@ SAÔ STEMS     .:|_|:.     desde 2026
 <script>
 {
 const $ = id => document.getElementById(id);
-const store0 = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
-// endereço do servidor: ?api=... na URL > salvo no navegador > window.SAO_API > o próprio site
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
+// servidor: ?api=... > salvo no navegador > window.SAO_API > o próprio site
 const qApi = new URLSearchParams(location.search).get('api');
-if (qApi !== null) store0.set('sao-api', qApi.trim());
-const API = (store0.get('sao-api') || window.SAO_API || '').trim().replace(/\/$/, '');
+if (qApi !== null) store.set('sao-api', qApi.trim());
+const API = (store.get('sao-api') || window.SAO_API || '').trim().replace(/\/$/, '');
+
 const ALL = ['vocals','drums','bass','guitar','piano','other'];
 const NAMES = {vocals:'Voz', drums:'Bateria', bass:'Baixo', guitar:'Guitarra', piano:'Piano', other:'Outros', rest:'Restante'};
 const restName = w => w.length === 1 && w[0] === 'vocals' ? 'Instrumental' : 'Restante (sem ' + w.map(n => NAMES[n].toLowerCase()).join(', ') + ')';
+// o que sobra: as fontes do modelo que não foram marcadas (sem guitarra/piano o modelo só tem 4)
+const restOf = w => (w.some(n => n === 'guitar' || n === 'piano') ? ALL : ['vocals','drums','bass','other']).filter(n => !w.includes(n));
 const label = n => n === 'rest' ? restName(job?.want || []) : (NAMES[n] || n);
-const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cut = (s, n) => (s = String(s || '—')).length > n ? s.slice(0, n-1) + '…' : s;
+const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+const fmtT = s => { s = Math.max(0, s || 0); const m = Math.floor(s/60), r = s - m*60; return m + ':' + r.toFixed(2).padStart(5,'0'); };
+const parseT = v => { v = String(v).trim().replace(',', '.'); if (!v) return NaN;
+  const p = v.split(':').map(Number); if (p.some(isNaN)) return NaN;
+  return p.reduce((a, x) => a*60 + x, 0); };
 
 /* ---------- logo em pixel ---------- */
 const G = {
@@ -207,126 +262,279 @@ T:['######','..##..','..##..','..##..','..##..','..##..','..##..'],
 E:['######','##....','##....','#####.','##....','##....','######'],
 M:['##...##','###.###','#######','##.#.##','##...##','##...##','##...##'],
 ' ':['..','..','..','..','..','..','..']};
-function drawLogo(){
-  const word = 'SAÔ STEMS', top = 3, H = 7 + top + 2;
-  const px = new Set(); let x = 1;
+(function drawLogo(){
+  const word = 'SAÔ STEMS', top = 3, H = 7 + top + 2, px = new Set(); let x = 1;
   for (const ch of word){
-    const k = ch === 'Ô' ? 'O' : ch, g = G[k];
+    const g = G[ch === 'Ô' ? 'O' : ch];
     g.forEach((r,y) => [...r].forEach((c,i) => c === '#' && px.add((x+i)+','+(y+top))));
-    if (ch === 'Ô'){ ['..##..','.#..#.'].forEach((r,y)=>[...r].forEach((c,i)=>c==='#'&&px.add((x+i)+','+y))); }
+    if (ch === 'Ô') ['..##..','.#..#.'].forEach((r,y)=>[...r].forEach((c,i)=>c==='#'&&px.add((x+i)+','+y)));
     x += g[0].length + 1;
   }
-  const W = x + 2; let s = '';
-  // sombra pontilhada, como nos logos de NFO
+  let s = '';
   for (const p of px){ const [a,b] = p.split(',').map(Number);
     for (const [dx,dy] of [[1,1],[2,2]]){ const q = (a+dx)+','+(b+dy);
       if (!px.has(q) && !px.has((a+dx-1)+','+(b+dy)) && (a+dx+b+dy)%2===0) s += `<rect x="${a+dx}" y="${b+dy}" width="1" height="1" opacity=".3"/>`; } }
   for (const p of px){ const [a,b] = p.split(','); s += `<rect x="${a}" y="${b}" width="1.02" height="1.02"/>`; }
-  const svg = $('logo'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.setAttribute('shape-rendering','crispEdges'); svg.innerHTML = `<g fill="currentColor">${s}</g>`;
-}
-drawLogo();
+  const svg = $('logo'); svg.setAttribute('viewBox', `0 0 ${x + 2} ${H}`); svg.setAttribute('shape-rendering','crispEdges');
+  svg.innerHTML = `<g fill="currentColor">${s}</g>`;
+})();
 
 /* ---------- estado ---------- */
-let want = (store.get('sao-want') || 'vocals,drums,bass,other').split(',').filter(n => ALL.includes(n)), fmt = store.get('sao-fmt') || 'wav', demo = false, job = null, timer = null;
-const seg = (id, val, cb) => { const el = $(id);
-  const set = v => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
-  set(val); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.v); cb(b.dataset.v); }); };
-function chips(){
-  $('chips').innerHTML = ALL.map(n => `<button type="button" data-v="${n}" aria-pressed="${want.includes(n)}">${NAMES[n]}</button>`).join('');
-  const rest = ALL.filter(n => !want.includes(n));
-  $('modeTxt').textContent = !want.length ? 'marque pelo menos uma stem'
-    : `você recebe ${want.length + (rest.length ? 1 : 0)} faixas: ${want.map(n => NAMES[n]).join(', ')}${rest.length ? ' + ' + restName(want).toLowerCase() : ''}`;
-  $('go').disabled = !want.length || !!timer && job?.status === 'running';
-  store.set('sao-want', want.join(','));
-}
-$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-  const n = b.dataset.v; want = want.includes(n) ? want.filter(x => x !== n) : ALL.filter(x => x === n || want.includes(x)); chips(); });
-document.querySelector('.pick .row').addEventListener('click', e => { const p = e.target.dataset.p; if (!p) return;
-  want = p === 'all' ? [...ALL] : p === 'karaoke' ? ['vocals'] : []; chips(); });
-chips();
-seg('fmt', fmt, v => { fmt = v; store.set('sao-fmt', v); renderLinks(); });
+let demo = false, maxMin = 10, src = null, job = null, timer = null, busy = false;
+let want = (store.get('sao-want') || 'vocals,drums,bass,other').split(',').filter(n => ALL.includes(n));
+let fmt = store.get('sao-fmt') || 'wav';
+let selS = 0, selE = 0, view = [0, 0];
+const preview = new Audio(); preview.preload = 'auto';
 
-const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cut = (s, n) => (s = String(s || '—')).length > n ? s.slice(0, n-1) + '…' : s;
-function info(i, status){
-  $('c1').textContent = `Faixa  : ${cut(i?.title, 26)}\nDuração: ${i?.duration ? mmss(i.duration) : '—'}`;
-  $('c2').textContent = `Motor  : Demucs v4${demo ? ' (demo)' : ''}\nStatus : ${status}`;
+function showErr(m){ $('err').textContent = m; $('err').classList.toggle('hide', !m); if (m) $('err').scrollIntoView({block:'center'}); }
+function header(){
+  const i = src?.info, a = src?.analysis;
+  $('c1').textContent = `Faixa  : ${cut(i?.title, 26)}\nDuração: ${i?.duration ? fmtT(i.duration) : '—'}`;
+  $('c2').textContent = `Tom    : ${a?.key?.short ? a.key.short + ' · ' + a.key.camelot : '—'}\nBPM    : ${a?.tempo?.bpm ?? '—'}`;
 }
-function showErr(m){ $('err').textContent = m; $('err').classList.toggle('hide', !m); }
+
+/* ---------- progresso ---------- */
+let lastStage = '';
+function progStart(title){ $('progT').textContent = title; $('prog').classList.remove('hide'); $('log').innerHTML = ''; lastStage = ''; bar(0); }
 function bar(p){ const n = 24, f = Math.round(p/100*n);
   $('bar').textContent = '[' + '#'.repeat(f) + '.'.repeat(n-f) + '] ' + String(Math.round(p)).padStart(3) + '%'; }
-let lastStage = '';
-function log(stage){ if (stage === lastStage) return; lastStage = stage;
-  const li = document.createElement('li'); li.textContent = stage; $('log').append(li); }
+function log(s){ if (!s || s === lastStage) return; lastStage = s; const li = document.createElement('li'); li.textContent = s; $('log').append(li); }
+function setBusy(b){ busy = b; $('load').disabled = b; $('go').disabled = b || !want.length; }
 
-/* ---------- servidor ou demo ---------- */
+/* ---------- servidor ---------- */
 $('srvUrl').value = API;
-$('srvF').addEventListener('submit', e => { e.preventDefault(); store0.set('sao-api', $('srvUrl').value.trim()); location.search = ''; });
-$('srvClr').addEventListener('click', () => { store0.set('sao-api', ''); location.search = ''; });
+$('srvF').addEventListener('submit', e => { e.preventDefault(); store.set('sao-api', $('srvUrl').value.trim()); location.search = ''; });
+$('srvClr').addEventListener('click', () => { store.set('sao-api', ''); location.search = ''; });
+const host = () => cut(API.replace(/^https?:\/\//, ''), 28);
+async function api(path, body){
+  const r = await fetch(API + path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {cache:'no-store'});
+  let d = {}; try { d = await r.json(); } catch(e){}
+  if (!r.ok) throw new Error(d.detail || ('erro ' + r.status));
+  return d;
+}
 async function probe(){
   $('srvTxt').textContent = 'testando…';
-  try { const r = await fetch(API + '/api/health', {cache:'no-store'}); if (!r.ok) throw 0; await r.json(); }
-  catch(e){ demo = true; $('srvTxt').textContent = API ? 'sem resposta (' + cut(API.replace(/^https?:\/\//,''), 28) + ')' : 'nenhum'; $('foot').textContent = 'Modo demonstração: sem servidor conectado, as stems são tons de exemplo de 8 segundos, não a música do link. Ligue o seu servidor e cole o endereço abaixo. Use só com músicas que você tem direito de usar.'; info(null, 'demo'); return; }
-  $('srvTxt').textContent = 'conectado ' + (API ? '(' + cut(API.replace(/^https?:\/\//,''), 28) + ')' : '');
-  const last = store.get('sao-job'); if (last) resume(last);
-}
-async function resume(id){
-  try { const r = await fetch(`${API}/api/jobs/${id}`); if (!r.ok) return; job = await r.json();
-    if (job.status === 'done') { info(job.info, 'pronto'); showResult(); }
-    else if (job.status !== 'error') { start(); poll(); } } catch(e){}
+  try { const h = await api('/api/health'); maxMin = h.max_minutes || 10; }
+  catch(e){ demo = true; $('srvTxt').textContent = API ? 'sem resposta (' + host() + ')' : 'nenhum';
+    $('foot').textContent = 'Modo demonstração: sem servidor conectado, o site usa uma faixa de exemplo de 30 segundos (Lá menor, 120 BPM), não a música do link. Ligue o seu servidor e cole o endereço abaixo.';
+    return; }
+  $('srvTxt').textContent = 'conectado' + (API ? ' (' + host() + ')' : '');
+  const sid = store.get('sao-src'); if (!sid) return;
+  try { src = await api('/api/sources/' + sid); } catch(e){ store.set('sao-src', ''); return; }
+  if (src.status !== 'done') { src = null; return; }
+  $('url').value = src.url; showSource();
+  const jid = store.get('sao-job'); if (!jid) return;
+  try { job = await api('/api/jobs/' + jid); } catch(e){ return; }
+  if (job.source !== src.id) return;
+  if (job.status === 'done') showResult(); else if (job.status !== 'error') { progStart('Separando'); setBusy(true); pollJob(); }
 }
 
+/* ---------- etapa 1: carregar ---------- */
 $('f').addEventListener('submit', async e => {
   e.preventDefault(); showErr('');
   const url = $('url').value.trim();
-  if (!want.length) { showErr('Marque pelo menos uma stem.'); return; }
   if (!/^(https?:\/\/)?(www\.|m\.|music\.)?(youtube\.com|youtu\.be)\//i.test(url)) { showErr('Isso não parece um link do YouTube.'); return; }
-  stopAll(); $('res').classList.add('hide');
-  if (demo) return runDemo(url);
-  try {
-    const r = await fetch(API + '/api/jobs', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url, stems:want})});
-    const d = await r.json(); if (!r.ok) throw new Error(d.detail || 'erro no servidor');
-    job = d; store.set('sao-job', job.id); start(); poll();
-  } catch(err){ showErr(String(err.message || err)); }
+  stopMix(); preview.pause(); $('sel').classList.add('hide'); $('res').classList.add('hide');
+  src = null; job = null; header(); progStart('Carregando'); setBusy(true);
+  if (demo) return demoSource(url);
+  try { src = await api('/api/sources', {url}); store.set('sao-src', src.id); pollSource(); }
+  catch(err){ fail(err.message); }
 });
-function start(){ $('go').disabled = true; $('prog').classList.remove('hide'); $('log').innerHTML = ''; lastStage = ''; bar(0); }
-function poll(){
+function pollSource(){
   clearTimeout(timer);
   timer = setTimeout(async () => {
-    try { const r = await fetch(`${API}/api/jobs/${job.id}`); const d = await r.json(); if (!r.ok) throw new Error(d.detail); job = d; }
-    catch(err){ return fail(String(err.message || err)); }
-    bar(job.progress); log(job.stage); info(job.info, job.stage);
-    if (job.status === 'done') { $('go').disabled = false; showResult(); }
+    try { src = await api('/api/sources/' + src.id); } catch(err){ return fail(err.message); }
+    bar(src.progress); log(src.stage); header();
+    if (src.status === 'done') { setBusy(false); $('prog').classList.add('hide'); showSource(); }
+    else if (src.status === 'error') fail(src.error);
+    else pollSource();
+  }, 1000);
+}
+function fail(m){ setBusy(false); showErr('Não deu: ' + (m || 'erro desconhecido')); }
+
+/* ---------- análise ---------- */
+function showAnalysis(a, elK, elK2, elB, elB2){
+  const k = a?.key, t = a?.tempo;
+  $(elK).textContent = k?.label || '—';
+  $(elK2).textContent = k?.short ? `${k.short} · Camelot ${k.camelot} · relativo: ${k.relative}` + (k.tuning_cents ? ` · afinação ${k.tuning_cents > 0 ? '+' : ''}${k.tuning_cents} cents` : '') : (k?.error || '');
+  $(elB).textContent = t?.bpm ?? '—';
+  $(elB2).textContent = t?.bpm ? `exato: ${t.bpm_raw} · metade/dobro: ${t.alt}` : (t?.error || '');
+}
+
+/* ---------- etapa 2: trecho ---------- */
+function showSource(){
+  header(); showAnalysis(src.analysis, 'aKey', 'aKey2', 'aBpm', 'aBpm2');
+  const d = src.info.duration;
+  preview.src = demo ? src.blob : `${API}/api/sources/${src.id}/audio`;
+  const saved = (store.get('sao-sel-' + src.id) || '').split(',').map(Number);
+  if (saved.length === 2 && saved[1] > saved[0]) [selS, selE] = saved; else { selS = 0; selE = Math.min(d, maxMin * 60); }
+  view = [0, d]; $('zoom').textContent = 'zoom no trecho';
+  $('sel').classList.remove('hide'); chips(); syncTimes(); draw();
+  if (d > maxMin * 60 && !saved[1]) showErr(`A música tem ${mmss(d)}. Dá para separar até ${maxMin} minutos por vez: ajuste o trecho.`);
+  $('sel').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block:'start'});
+}
+const dur = () => src?.info?.duration || 0;
+const beats = () => src?.analysis?.tempo?.beats || [];
+function snapT(t){
+  if (!$('snap').checked || !beats().length) return t;
+  let best = t, bd = Infinity; for (const b of beats()) { const d = Math.abs(b - t); if (d < bd) { bd = d; best = b; } }
+  return best;
+}
+function setSel(s, e, keep){
+  const d = dur(); s = Math.max(0, Math.min(s, d)); e = Math.max(0, Math.min(e, d));
+  if (e < s) [s, e] = [e, s];
+  selS = s; selE = e; syncTimes(keep); draw();
+  store.set('sao-sel-' + src.id, `${selS.toFixed(3)},${selE.toFixed(3)}`);
+}
+function syncTimes(keep){
+  if (keep !== 's') $('tStart').value = fmtT(selS);
+  if (keep !== 'e') $('tEnd').value = fmtT(selE);
+  const len = selE - selS, over = len > maxMin * 60 + .01;
+  $('tLen').textContent = fmtT(len) + (over ? ' (máx. ' + maxMin + ' min)' : '');
+  $('go').disabled = busy || !want.length || over || len < 1;
+}
+for (const [id, k] of [['tStart','s'], ['tEnd','e']]) {
+  $(id).addEventListener('change', () => { const t = parseT($(id).value);
+    if (isNaN(t)) { syncTimes(); return; }
+    k === 's' ? setSel(snapT(t), selE) : setSel(selS, snapT(t)); });
+}
+$('mStart').addEventListener('click', () => setSel(snapT(preview.currentTime), Math.max(selE, preview.currentTime + 1)));
+$('mEnd').addEventListener('click', () => setSel(Math.min(selS, preview.currentTime), snapT(preview.currentTime)));
+$('whole').addEventListener('click', () => { setSel(0, Math.min(dur(), maxMin * 60)); view = [0, dur()]; $('zoom').textContent = 'zoom no trecho'; draw(); });
+$('zoom').addEventListener('click', () => {
+  if (view[0] > 0 || view[1] < dur()) { view = [0, dur()]; $('zoom').textContent = 'zoom no trecho'; }
+  else { const pad = Math.max(.5, (selE - selS) * .12); view = [Math.max(0, selS - pad), Math.min(dur(), selE + pad)]; $('zoom').textContent = 'ver música toda'; }
+  draw();
+});
+$('snap').addEventListener('change', () => { if ($('snap').checked) setSel(snapT(selS), snapT(selE)); });
+
+/* ---------- forma de onda ---------- */
+const cv = $('cv');
+function draw(){
+  if (!src?.peaks) return;
+  const r = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * r; cv.height = H * r;
+  const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
+  const ink = getComputedStyle(document.body).color, d = dur();
+  const [v0, v1] = view, X = t => (t - v0) / (v1 - v0) * W, P = src.peaks, n = P.length;
+  g.fillStyle = ink; g.globalAlpha = .08; g.fillRect(X(selS), 0, X(selE) - X(selS), H); g.globalAlpha = 1;
+  for (let x = 0; x < W; x += 3) {
+    const t0 = v0 + x / W * (v1 - v0), t1 = v0 + (x + 3) / W * (v1 - v0);
+    let i0 = Math.floor(t0 / d * n), i1 = Math.max(i0 + 1, Math.ceil(t1 / d * n)), m = 0;
+    for (let i = i0; i < i1 && i < n; i++) m = Math.max(m, P[i] || 0);
+    const t = (t0 + t1) / 2, inside = t >= selS && t <= selE, h = Math.max(1, m * (H - 30));
+    g.globalAlpha = inside ? 1 : .3; g.fillRect(x, (H - h) / 2, 1.5, h);
+  }
+  g.globalAlpha = 1;
+  if ($('snap').checked) { g.globalAlpha = .3; for (const b of beats()) if (b >= v0 && b <= v1) g.fillRect(X(b), H - 6, 1, 6); g.globalAlpha = 1; }
+  for (const t of [selS, selE]) { const x = Math.round(X(t)); g.fillRect(x - 1, 0, 2, H); g.fillRect(x - 7, 0, 14, 12); g.fillRect(x - 7, H - 12, 14, 12); }
+  const p = X(preview.currentTime || 0); g.setLineDash([3, 3]); g.strokeStyle = ink; g.beginPath(); g.moveTo(p + .5, 0); g.lineTo(p + .5, H); g.stroke(); g.setLineDash([]);
+  $('r0').textContent = fmtT(v0); $('r2').textContent = fmtT(v1); $('r1').textContent = fmtT((v0 + v1) / 2);
+}
+new ResizeObserver(draw).observe(cv);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+let drag = null;
+const tAt = e => { const b = cv.getBoundingClientRect(); return view[0] + Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)) * (view[1] - view[0]); };
+cv.addEventListener('pointerdown', e => {
+  if (!src) return; cv.setPointerCapture(e.pointerId);
+  const t = tAt(e), px = (view[1] - view[0]) / cv.clientWidth * 16;
+  drag = Math.abs(t - selS) < px ? {k:'s'} : Math.abs(t - selE) < px ? {k:'e'} : {k:'new', t0:t, x0:e.clientX, moved:false};
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return; const t = snapT(tAt(e));
+  if (drag.k === 's') setSel(t, selE); else if (drag.k === 'e') setSel(selS, t);
+  else if (Math.abs(e.clientX - drag.x0) > 6) { drag.moved = true; setSel(snapT(drag.t0), t); }
+});
+cv.addEventListener('pointerup', e => {
+  if (drag?.k === 'new' && !drag.moved) { preview.currentTime = tAt(e); draw(); ptime(); }
+  if (drag && drag.k !== 'new' && selE < selS) setSel(selE, selS);
+  drag = null;
+});
+
+/* ---------- ouvir o trecho ---------- */
+let praf = 0;
+function ptime(){ $('pTime').textContent = fmtT(preview.currentTime); }
+function pLoop(){
+  cancelAnimationFrame(praf);
+  if (preview.paused) return;
+  if (preview.currentTime >= selE) {
+    if ($('pLoop').getAttribute('aria-pressed') === 'true') preview.currentTime = selS;
+    else { preview.pause(); preview.currentTime = selS; pBtn(); }
+  }
+  ptime(); draw(); praf = requestAnimationFrame(pLoop);
+}
+function pBtn(){ $('pPlay').textContent = preview.paused ? '▶ ouvir trecho' : '❚❚ pausar'; }
+$('pPlay').addEventListener('click', async () => {
+  if (!preview.paused) { preview.pause(); pBtn(); return; }
+  stopMix(true);
+  if (preview.currentTime < selS || preview.currentTime >= selE - .05) preview.currentTime = selS;
+  try { await preview.play(); } catch(e){ showErr('O navegador bloqueou o áudio. Toque de novo.'); }
+  pBtn(); pLoop();
+});
+$('pLoop').addEventListener('click', () => { const b = $('pLoop'); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+preview.addEventListener('ended', pBtn);
+
+/* ---------- stems ---------- */
+function chips(){
+  $('chips').innerHTML = ALL.map(n => `<button type="button" data-v="${n}" aria-pressed="${want.includes(n)}">${NAMES[n]}</button>`).join('');
+  const rest = restOf(want);
+  $('modeTxt').textContent = !want.length ? 'marque pelo menos uma stem'
+    : `você recebe ${want.length + (rest.length ? 1 : 0)} faixas: ${want.map(n => NAMES[n]).join(', ')}${rest.length ? ' + ' + restName(want).toLowerCase() : ''}`;
+  store.set('sao-want', want.join(',')); syncTimes();
+}
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  const n = b.dataset.v; want = want.includes(n) ? want.filter(x => x !== n) : ALL.filter(x => x === n || want.includes(x)); chips(); });
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
+  const p = b.dataset.p; want = p === 'all' ? [...ALL] : p === 'karaoke' ? ['vocals'] : []; chips(); }));
+
+$('go').addEventListener('click', async () => {
+  showErr(''); if (!want.length) return showErr('Marque pelo menos uma stem.');
+  preview.pause(); pBtn(); stopMix(); $('res').classList.add('hide');
+  progStart('Separando'); setBusy(true);
+  $('prog').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block:'center'});
+  if (demo) return demoJob();
+  try { job = await api('/api/jobs', {source: src.id, stems: want, start: +selS.toFixed(3), end: +selE.toFixed(3)});
+    store.set('sao-job', job.id); pollJob(); }
+  catch(err){ fail(err.message); }
+});
+function pollJob(){
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    try { job = await api('/api/jobs/' + job.id); } catch(err){ return fail(err.message); }
+    bar(job.progress); log(job.stage);
+    if (job.status === 'done') { setBusy(false); syncTimes(); showResult(); }
     else if (job.status === 'error') fail(job.error);
-    else poll();
+    else pollJob();
   }, 1200);
 }
-function fail(m){ $('go').disabled = false; info(job?.info, 'erro'); showErr('Não deu: ' + (m || 'erro desconhecido')); }
 
 /* ---------- mixer ---------- */
 let tracks = [], playing = false, raf = 0;
-const src = (n, f, dl) => demo ? job.blobs[n] : `${API}/api/jobs/${job.id}/stems/${n}.${f}${dl ? '?dl=1' : ''}`;
+const stemSrc = (n, f, dl) => demo ? job.blobs[n] : `${API}/api/jobs/${job.id}/stems/${n}.${f}${dl ? '?dl=1' : ''}`;
 function showResult(){
-  stopAll();
+  stopMix(); $('prog').classList.add('hide');
+  const a = job.analysis, k = a?.key, t = a?.tempo;
+  $('resInfo').textContent = `Trecho ${fmtT(job.start)} → ${fmtT(job.end)} (${fmtT(job.end - job.start)})` +
+    (k?.short || t?.bpm ? ` · no trecho: ${k?.label || '—'}${k?.camelot ? ' (' + k.camelot + ')' : ''}, ${t?.bpm ?? '—'} BPM` : '');
   $('stems').innerHTML = job.stems.map((n,i) => `<li data-n="${esc(n)}">
     <span>${String(i+1).padStart(2,'0')}.</span>
     <span><span class="nm">${esc(label(n))}</span><span class="lv" data-lv></span></span>
-    <span class="ac"><button data-m aria-pressed="false" aria-label="Mudo ${esc(label(n))}">M</button><button data-s aria-pressed="false" aria-label="Solo ${esc(label(n))}">S</button><a data-d aria-label="Baixar ${esc(label(n))}">↓</a></span></li>`).join('');
-  tracks = job.stems.map(n => { const a = new Audio(); a.preload = 'auto'; a.src = src(n, 'mp3'); return {n, a, m:false, s:false}; });
+    <span class="ac"><button class="btn" data-m aria-pressed="false" aria-label="Mudo ${esc(label(n))}">M</button><button class="btn" data-s aria-pressed="false" aria-label="Solo ${esc(label(n))}">S</button><a class="btn" data-d aria-label="Baixar ${esc(label(n))}">↓</a></span></li>`).join('');
+  tracks = job.stems.map(n => { const a = new Audio(); a.preload = 'auto'; a.src = stemSrc(n, 'mp3'); return {n, a, m:false, s:false}; });
   tracks[0].a.addEventListener('loadedmetadata', tick);
-  renderLinks(); $('res').classList.remove('hide'); $('prog').classList.add('hide');
+  links(); $('res').classList.remove('hide');
   $('res').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block:'start'});
 }
-function renderLinks(){
-  if (!job || !job.stems) return;
+function links(){
+  if (!job?.stems) return;
   document.querySelectorAll('#stems li').forEach(li => { const a = li.querySelector('[data-d]'), n = li.dataset.n;
-    a.href = src(n, fmt, true); a.setAttribute('download', `${label(n)}.${demo ? 'wav' : fmt}`); });
+    a.href = stemSrc(n, fmt, true); a.setAttribute('download', `${label(n)}.${demo ? 'wav' : fmt}`); });
   const z = $('zip');
-  if (demo) { z.removeAttribute('href'); z.textContent = 'baixar tudo (.zip) — só com servidor'; }
+  if (demo) { z.removeAttribute('href'); z.textContent = 'baixar tudo (.zip) · só com servidor'; }
   else { z.href = `${API}/api/jobs/${job.id}/zip/${fmt}`; z.textContent = `baixar tudo (.zip, ${fmt.toUpperCase()})`; }
 }
+(function(){ const el = $('fmt'); const set = v => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  set(fmt); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fmt = b.dataset.v; store.set('sao-fmt', fmt); set(fmt); links(); }); })();
 function mix(){
   const anySolo = tracks.some(t => t.s);
   tracks.forEach(t => { const on = anySolo ? t.s : !t.m; t.a.muted = !on;
@@ -340,12 +548,13 @@ $('stems').addEventListener('click', e => {
 });
 $('play').addEventListener('click', async () => {
   if (!tracks.length) return;
-  if (playing) { stopAll(true); return; }
+  if (playing) { stopMix(true); return; }
+  preview.pause(); pBtn();
   const t0 = tracks[0].a.currentTime; tracks.forEach(t => t.a.currentTime = t0);
   try { await Promise.all(tracks.map(t => t.a.play())); playing = true; $('play').textContent = '❚❚'; $('play').setAttribute('aria-label','Pausar'); tick(); }
   catch(e){ showErr('O navegador bloqueou o áudio. Toque de novo.'); }
 });
-function stopAll(keep){ tracks.forEach(t => t.a.pause()); playing = false; cancelAnimationFrame(raf);
+function stopMix(keep){ tracks.forEach(t => t.a.pause()); playing = false; cancelAnimationFrame(raf);
   $('play').textContent = '▶'; $('play').setAttribute('aria-label','Tocar');
   if (!keep) { tracks.forEach(t => t.a.removeAttribute('src')); tracks = []; } }
 $('seek').addEventListener('input', () => { const d = tracks[0]?.a.duration; if (!d) return;
@@ -355,48 +564,56 @@ function tick(){
   const d = a.duration || 0, c = a.currentTime;
   $('time').textContent = `${mmss(c)} / ${mmss(d)}`;
   if (d && document.activeElement !== $('seek')) $('seek').value = c / d * 1000;
-  // corrige deriva entre as faixas
   if (playing) tracks.forEach(t => { if (Math.abs(t.a.currentTime - c) > .08) t.a.currentTime = c; });
   document.querySelectorAll('[data-lv]').forEach((el, i) => { const t = tracks[i]; if (!t) return;
-    const on = !t.a.muted && playing, n = on ? 6 + Math.round(Math.abs(Math.sin(c*3.1 + i*1.7)) * 14) : 0;
+    const n = !t.a.muted && playing ? 6 + Math.round(Math.abs(Math.sin(c*3.1 + i*1.7)) * 14) : 0;
     el.textContent = '|'.repeat(n) + '.'.repeat(20 - n); });
-  if (a.ended) stopAll(true);
+  if (a.ended) stopMix(true);
   if (playing) raf = requestAnimationFrame(tick);
 }
 
 /* ---------- demo: simula o servidor ---------- */
-function wav(fn, sec = 8, sr = 22050){
-  const n = sec * sr, b = new ArrayBuffer(44 + n*2), v = new DataView(b);
+const SR = 22050, DLEN = 30;
+const nt = [0,3,7,10], hz = k => 110 * 2 ** (k/12), bt = t => t % .5;
+const SYN = {
+  vocals: t => .35*Math.sin(2*Math.PI*hz(24+nt[Math.floor(t)%4])*t + .3*Math.sin(2*Math.PI*5*t)) * (t%1 < .8 ? 1 : 0),
+  drums: t => (Math.random()*2-1) * Math.exp(-bt(t)*30) * .5 + Math.sin(2*Math.PI*60*bt(t)) * Math.exp(-bt(t)*12) * .8,
+  bass: t => .45*Math.sin(2*Math.PI*hz(nt[Math.floor(t/2)%4] === 0 ? 0 : -2 + nt[Math.floor(t/2)%4])*t),
+  guitar: t => .22*((t*hz(12+nt[Math.floor(t*4)%4])%1)*2-1) * Math.exp(-(t%.25)*6),
+  piano: t => .28*Math.sin(2*Math.PI*hz(19+nt[Math.floor(t)%4])*t) * Math.exp(-(t%1)*3),
+  other: t => .2*nt.reduce((s,k) => s + Math.sin(2*Math.PI*hz(12+k)*t), 0) / 4 * (1 + .5*Math.sin(t)),
+};
+function wavURL(fn, t0, t1){
+  const n = Math.round((t1 - t0) * SR), b = new ArrayBuffer(44 + n*2), v = new DataView(b);
   const w = (o, s) => [...s].forEach((c,i) => v.setUint8(o+i, c.charCodeAt(0)));
   w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
-  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
-  for (let i = 0; i < n; i++) v.setInt16(44+i*2, Math.max(-1, Math.min(1, fn(i/sr))) * 22000, true);
+  v.setUint32(24,SR,true); v.setUint32(28,SR*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+  for (let i = 0; i < n; i++) v.setInt16(44+i*2, Math.max(-1, Math.min(1, fn(t0 + i/SR))) * 20000, true);
   return URL.createObjectURL(new Blob([b], {type:'audio/wav'}));
 }
-const beat = t => t % .5, note = [0,3,7,10], hz = k => 110 * 2 ** (k/12);
-const SYN = {
-  vocals: t => .35*Math.sin(2*Math.PI*hz(24+note[Math.floor(t)%4])*t + .3*Math.sin(2*Math.PI*5*t)) * (t%1 < .8 ? 1 : 0),
-  drums: t => (Math.random()*2-1) * Math.exp(-beat(t)*30) * .6 + Math.sin(2*Math.PI*60*beat(t)) * Math.exp(-beat(t)*12) * (Math.floor(t*2)%2 ? 0 : .8),
-  bass: t => .5*Math.sin(2*Math.PI*hz(note[Math.floor(t/2)%4]-12+12)*t),
-  guitar: t => .25*((t*hz(12+note[Math.floor(t*4)%4])%1)*2-1) * Math.exp(-(t%.25)*6),
-  piano: t => .3*Math.sin(2*Math.PI*hz(19+note[Math.floor(t)%4])*t) * Math.exp(-(t%1)*3),
-  other: t => .2*note.reduce((s,k) => s + Math.sin(2*Math.PI*hz(12+k)*t), 0) / 4 * (1 + Math.sin(t)),
-};
-
-function runDemo(url){
-  const rest = ALL.filter(n => !want.includes(n)), names = [...want, ...(rest.length ? ['rest'] : [])];
-  SYN.rest = t => rest.reduce((s, n) => s + SYN[n](t), 0) * .6;
-  job = {id:'demo', status:'running', want:[...want], stems:[], info:{title:'Exemplo (não é a música)', duration:8}}; start();
-  const steps = [[3,'lendo link'],[12,'baixando áudio'],[25,'separando stems'],[50,'separando stems'],[75,'separando stems'],[92,'gerando mp3'],[100,'pronto']];
-  let i = 0; const step = () => { const [p, s] = steps[i++]; bar(p); log(s); info(job.info, s);
-    if (p < 100) { timer = setTimeout(step, 450); return; }
-    job.blobs = {}; names.forEach(n => job.blobs[n] = wav(SYN[n])); job.stems = names; job.status = 'done';
-    $('go').disabled = false; showResult(); };
-  step();
+function steps(list, done){ let i = 0; const go = () => { const [p, s] = list[i++]; bar(p); log(s); p < 100 ? (timer = setTimeout(go, 420)) : done(); }; go(); }
+function demoSource(url){
+  const full = t => Object.values(SYN).reduce((s, f) => s + f(t), 0) * .5;
+  steps([[3,'lendo link'],[30,'baixando áudio'],[62,'desenhando a onda'],[80,'medindo tom e BPM'],[100,'pronto']], () => {
+    const peaks = Array.from({length:1600}, (_, i) => { let m = 0; const t0 = i / 1600 * DLEN; for (let k = 0; k < 20; k++) m = Math.max(m, Math.abs(full(t0 + k/1600*DLEN/20))); return m; });
+    const mx = Math.max(...peaks);
+    src = {id:'demo', url, info:{title:'Exemplo (não é a música do link)', duration:DLEN}, peaks: peaks.map(p => p/mx), blob: wavURL(full, 0, DLEN),
+      analysis:{key:{label:'Lá menor', short:'Am', camelot:'8A', relative:'Dó maior', tuning_cents:0}, tempo:{bpm:120, bpm_raw:120, alt:60, beats:Array.from({length:60}, (_, i) => i*.5)}}};
+    setBusy(false); $('prog').classList.add('hide'); showSource();
+  });
+}
+function demoJob(){
+  const rest = restOf(want), names = [...want, ...(rest.length ? ['rest'] : [])];
+  const F = {...SYN, rest: t => rest.reduce((s, n) => s + SYN[n](t), 0) * .6};
+  job = {id:'demo', want:[...want], start:selS, end:selE, stems:[]};
+  steps([[3,'recortando trecho'],[30,'separando stems'],[60,'separando stems'],[82,'medindo tom e BPM do trecho'],[92,'gerando mp3'],[100,'pronto']], () => {
+    job.blobs = {}; names.forEach(n => job.blobs[n] = wavURL(F[n], selS, selE)); job.stems = names;
+    job.analysis = {key:{label:'Lá menor', short:'Am', camelot:'8A'}, tempo:{bpm:120}};
+    setBusy(false); syncTimes(); showResult();
+  });
 }
 
-info(null, 'aguardando');
-probe();
+chips(); header(); probe();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
